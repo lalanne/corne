@@ -97,7 +97,7 @@ Activated by holding LOWER + RAISE simultaneously.
 
 ## Build & Flash
 
-Requires [QMK CLI](https://docs.qmk.fm/newbs_getting_started) and `~/qmk_firmware` set up.
+### Quick reference
 
 ```bash
 make build    # compile
@@ -106,4 +106,60 @@ make deploy   # copy keymap files to ~/qmk_firmware only
 make clean    # remove deployed keymap
 ```
 
-Flash each half separately: plug in left half → `make flash` → double-tap reset → repeat for right half.
+### First-time setup
+
+1. **Install QMK CLI** (if not already installed):
+   ```bash
+   brew install qmk/qmk/qmk
+   ```
+
+2. **Download QMK firmware**:
+   ```bash
+   qmk setup
+   ```
+   Accept the defaults when prompted.
+
+3. **Install AVR toolchain** (required to compile for Pro Micro):
+   ```bash
+   brew install arm-none-eabi-gcc dos2unix avrdude
+   ```
+
+4. **Clone this repo**:
+   ```bash
+   git clone git@github.com:lalanne/corne.git
+   cd corne
+   ```
+
+### Loading the keymap onto the keyboard
+
+You need to flash each half separately. Always start with the **left half**.
+
+#### Left half
+
+1. Disconnect the TRRS cable between the two halves (if connected).
+2. Plug the **left half** into your Mac via USB.
+3. Run the flash command:
+   ```bash
+   make flash
+   ```
+4. When you see `Waiting for USB serial port - reset your controller now`, **double-tap the reset button** on the left half PCB.
+5. Wait for the process to complete — you will see `avrdude done. Thank you.`
+
+#### Right half
+
+6. Unplug the left half.
+7. Plug the **right half** into your Mac via USB.
+8. Run the flash command again:
+   ```bash
+   make flash
+   ```
+9. When you see `Waiting for USB serial port - reset your controller now`, **double-tap the reset button** on the right half PCB.
+10. Wait for `avrdude done. Thank you.`
+
+#### Final step
+
+11. Unplug the USB cable.
+12. Connect both halves with the TRRS cable.
+13. Plug USB into the **left half**.
+
+The keyboard is ready to use.
