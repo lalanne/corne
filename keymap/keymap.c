@@ -3,6 +3,10 @@
 // Lower (hold right-inner thumb): numbers + missing punctuation + navigation
 // Raise (hold right-outer thumb): F1-F12 + Mac media/function keys
 // Adjust (Lower+Raise): RGB controls + QMK boot
+//
+// RGB effects per layer: BASE=breathing white, LOWER=ripple blue,
+//                        RAISE=ripple green, ADJUST=rainbow
+// Left OLED: layer name — Right OLED: active modifiers + WPM
 
 #include QMK_KEYBOARD_H
 
@@ -80,3 +84,66 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
                                    KC_LCTL, KC_LALT, KC_LGUI,    KC_SPC,  _______, _______
     ),
 };
+
+// RGB: switch effect and color when layer changes
+layer_state_t layer_state_set_user(layer_state_t state) {
+    switch (get_highest_layer(state)) {
+        case _LOWER:
+            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_WIDE);
+            rgb_matrix_sethsv_noeeprom(HSV_BLUE);
+            break;
+        case _RAISE:
+            rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_REACTIVE_WIDE);
+            rgb_matrix_sethsv_noeeprom(HSV_GREEN);
+            break;
+        case _ADJUST:
+            rgb_matrix_mode_noeeprom(RGB_MATRIX_CYCLE_ALL);
+            break;
+        default:
+            rgb_matrix_mode_noeeprom(RGB_MATRIX_BREATHING);
+            rgb_matrix_sethsv_noeeprom(HSV_WHITE);
+            break;
+    }
+    return state;
+}
+
+// OLED: left=layer name, right=modifiers+WPM
+#ifdef OLED_ENABLE
+
+oled_rotation_t oled_init_user(oled_rotation_t rotation) {
+    return OLED_ROTATION_270;
+}
+
+static void render_layer(void) {
+    oled_write_P(PSTR("LAYER"), false);
+    oled_write_P(PSTR("-----"), false);
+    switch (get_highest_layer(layer_state)) {
+        case _BASE:   oled_write_P(PSTR("BASE "), false); break;
+        case _LOWER:  oled_write_P(PSTR("LOWER"), false); break;
+        case _RAISE:  oled_write_P(PSTR("RAISE"), false); break;
+        case _ADJUST: oled_write_P(PSTR("ADJST"), false); break;
+        default:      oled_write_P(PSTR("?????"), false); break;
+    }
+}
+
+static void render_status(void) {
+    uint8_t mods = get_mods() | get_oneshot_mods();
+    oled_write_P(mods & MOD_MASK_GUI   ? PSTR("CMD  ") : PSTR("     "), false);
+    oled_write_P(mods & MOD_MASK_ALT   ? PSTR("OPT  ") : PSTR("     "), false);
+    oled_write_P(mods & MOD_MASK_CTRL  ? PSTR("CTL  ") : PSTR("     "), false);
+    oled_write_P(mods & MOD_MASK_SHIFT ? PSTR("SFT  ") : PSTR("     "), false);
+    oled_write_P(PSTR("-----"), false);
+    oled_write_P(PSTR("WPM  "), false);
+    oled_write(get_u8_str(get_current_wpm(), ' '), false);
+}
+
+bool oled_task_user(void) {
+    if (is_keyboard_master()) {
+        render_layer();
+    } else {
+        render_status();
+    }
+    return false;
+}
+
+#endif
